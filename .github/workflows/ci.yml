@@ -1,0 +1,10 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  run-notebook:
+    runs-on: ubuntu-latest
+    steps:
+        - run: pip install -r requirements.txt
+        - run: FAST=1 jupyter nbconvert --to notebook --execute speaker_clustering.ipynb --output /tmp/out.ipynb
