@@ -40,7 +40,7 @@ The fast setting reduces the PCA-size, scale, repetition, and seed grid. It does
 
 ## Analysis workflow
 
-The complete, narrated workflow is in [`speaker_clustering.ipynb`](./speaker_clustering.ipynb):
+The complete workflow is explained with Python comments throughout [`speaker_clustering.ipynb`](./speaker_clustering.ipynb), so the code and its explanations can be read together:
 
 1. **Load and inspect data.** Blank-line-separated frame sequences are parsed as individual utterances. The notebook checks the expected number of utterances and plots frame counts by speaker.
 2. **Create utterance features.** For each coefficient, calculate the mean and standard deviation across frames, producing 24 features per utterance. A second classical feature variant appends utterance length as a 25th feature.
@@ -52,7 +52,7 @@ The complete, narrated workflow is in [`speaker_clustering.ipynb`](./speaker_clu
 
    The kernel is evaluated with precomputed-kernel spectral clustering and with KernelPCA followed by K-means (`kpca_kmeans`). The latter is not direct kernel K-means.
 6. **Compare classical baselines.** The classical methods are K-means and RBF spectral clustering. RBF gamma candidates are based on the median pairwise distance.
-7. **Score and analyze.** ARI is the primary metric. Matched macro-F1 uses a one-to-one assignment between arbitrary cluster IDs and speaker labels. The final analysis combines results, summarizes configurations, performs paired comparisons and ablations, and displays plots for PCA dimension, angle scale, kernel structure, and the best-scoring confusion matrix.
+7. **Score and compare.** ARI is the primary metric. Matched macro-F1 uses a one-to-one assignment between arbitrary cluster IDs and speaker labels. The final cell reports a compact table comparing quantum spectral clustering with the mean of the tested RBF spectral baselines, and quantum KernelPCA + K-means with classical K-means. Comparisons use matching PCA sizes and seeds; the cell prints a plain-language conclusion from the mean paired ARI differences and counts how often the quantum score is higher.
 
 ### Default sweep
 
@@ -75,10 +75,9 @@ With these defaults, the classical evaluation has 400 run rows. The quantum eval
 - **Adjusted Rand Index (ARI):** compares predicted clusters with speaker labels while ignoring arbitrary cluster numbering; higher is better.
 - **Matched macro-F1:** first uses the Hungarian algorithm to find the cluster-to-speaker assignment with the largest overlap, then averages speaker F1 scores equally.
 - **Seed variation:** seeds affect randomized clustering initializations. The exact statevector kernel is deterministic for fixed features and circuit settings; a kernel is reused across the seed repeats.
-- **Entanglement analysis:** compares `linear` and `full` against `none` for configurations where all three are available. The `none` map has no entangling layers, so its repeated-layer duplicates are omitted.
 - **Matched classical comparisons:** quantum spectral results are paired by PCA size and seed against the mean of the tested RBF gamma settings. Quantum KernelPCA + K-means is paired against classical K-means using the same PCA size and seed.
 
-Speaker labels are not inputs to the clustering algorithms, but they are used to compute scores. The notebook reports best configurations and chooses a best-method confusion matrix using those scores; these selected-best results are exploratory and optimistic, not an independent test estimate. For an unbiased final performance estimate, choose settings on separate validation data or pre-register settings before inspecting label-based scores. The data are not split into train and test sets, and the simulator does not model hardware noise or finite-shot sampling.
+Speaker labels are not inputs to the clustering algorithms, but they are used to compute scores. The final comparison is averaged over the tested settings and seeds. The same dataset labels are used to score every configuration, and the dataset is not split into train and test sets, so these exploratory comparisons are not an independent test estimate. For an unbiased final performance estimate, choose settings on separate validation data or pre-register settings before inspecting label-based scores. The simulator does not model hardware noise or finite-shot sampling.
 
 ## Kernel cache and outputs
 
