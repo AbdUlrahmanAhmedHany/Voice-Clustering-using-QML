@@ -9,7 +9,7 @@ This is an experimental benchmark, not a claim of quantum advantage.
 
 ## Dataset
 
-The notebook uses `ae.train` from the [Japanese Vowels dataset](https://archive.ics.uci.edu/dataset/128/japanese+vowels), UCI Machine Learning Repository (dataset ID 128). It contains 270 utterances: 30 utterances from each of 9 male speakers. Each utterance is a variable-length sequence of 12 LPC cepstral coefficients per frame.
+The notebook uses `ae.train` from the [Japanese Vowels dataset](https://archive.ics.uci.edu/dataset/128/japanese+vowels), UCI Machine Learning Repository (dataset ID 128), for the parameter sweep and model selection. It uses the official held-out `ae.test` set for a final comparison of three selected models. The training set contains 270 utterances: 30 utterances from each of 9 male speakers. Each utterance is a variable-length sequence of 12 LPC cepstral coefficients per frame. The test set contains new utterances from the same nine speakers, not unseen speakers.
 
 If `data/raw/ae.train` is missing, the notebook downloads and extracts the dataset into `data/raw/`. The first run therefore needs internet access.
 
@@ -52,7 +52,7 @@ The complete workflow is explained with Python comments throughout [`speaker_clu
 
    The kernel is evaluated with precomputed-kernel spectral clustering and with KernelPCA followed by K-means (`kpca_kmeans`). The latter is not direct kernel K-means.
 6. **Compare classical baselines.** The classical methods are K-means and RBF spectral clustering. RBF gamma candidates are based on the median pairwise distance.
-7. **Score and compare.** ARI is the primary metric. Matched macro-F1 uses a one-to-one assignment between arbitrary cluster IDs and speaker labels. The final cell reports a compact table comparing quantum spectral clustering with the mean of the tested RBF spectral baselines, and quantum KernelPCA + K-means with classical K-means. Comparisons use matching PCA sizes and seeds; the cell prints a plain-language conclusion from the mean paired ARI differences and counts how often the quantum score is higher.
+7. **Score and compare.** ARI is the primary metric. Matched macro-F1 uses a one-to-one assignment between arbitrary cluster IDs and speaker labels. After selecting configurations on `ae.train`, the final evaluation fits the best quantum model, best classical model overall, and a matched classical counterpart on training utterances and scores their out-of-sample predictions on `ae.test`. Paired comparisons use the same seeds. The accompanying point plots use a train-fitted 2D PCA projection and mark incorrect assignments; cluster IDs are aligned to speakers for visualization only.
 
 ### Default sweep
 
@@ -60,7 +60,7 @@ The complete workflow is explained with Python comments throughout [`speaker_clu
 | --- | --- |
 | PCA sizes | 8, 10, 12 |
 | Classical feature variants | `base` (24 features), `len` (adds frame count) |
-| Quantum feature variant | `base` |
+| Quantum feature variants | `base` (24 features), `len` (adds frame count) |
 | Angle modes | `global`, `column` |
 | Scales | 0.25, 0.5, 1, 2 |
 | Entanglement | `none`, `linear`, `full` |
@@ -68,7 +68,7 @@ The complete workflow is explained with Python comments throughout [`speaker_clu
 | Clustering seeds | 10 |
 | Quantum clustering methods | Spectral clustering, KernelPCA + K-means |
 
-With these defaults, the classical evaluation has 400 run rows. The quantum evaluation has 2,400 run rows after skipping the redundant `none`/repetition combination. The final combined table therefore contains 2,800 rows.
+With these defaults, the classical sweep has 400 per-seed rows. The quantum sweep has 4,800 per-seed rows after skipping the redundant `none`/repetition combination; this includes both feature variants and both clustering methods. The combined training-sweep table therefore contains 5,200 rows. Separately, the held-out comparison evaluates three selected models over 10 seeds each.
 
 ## Metrics and interpretation
 
@@ -77,7 +77,7 @@ With these defaults, the classical evaluation has 400 run rows. The quantum eval
 - **Seed variation:** seeds affect randomized clustering initializations. The exact statevector kernel is deterministic for fixed features and circuit settings; a kernel is reused across the seed repeats.
 - **Matched classical comparisons:** quantum spectral results are paired by PCA size and seed against the mean of the tested RBF gamma settings. Quantum KernelPCA + K-means is paired against classical K-means using the same PCA size and seed.
 
-Speaker labels are not inputs to the clustering algorithms, but they are used to compute scores. The final comparison is averaged over the tested settings and seeds. The same dataset labels are used to score every configuration, and the dataset is not split into train and test sets, so these exploratory comparisons are not an independent test estimate. For an unbiased final performance estimate, choose settings on separate validation data or pre-register settings before inspecting label-based scores. The simulator does not model hardware noise or finite-shot sampling.
+Speaker labels are not inputs to the clustering algorithms, but they are used to compute scores. Training-set scores select the configurations; test labels from `ae.test` are used only for the final test ARI and error visualization. Do not use test scores to tune settings or select a winner. Because the official split contains the same nine speaker identities in both sets, the test comparison measures new utterances from known speakers, not generalization to unseen speakers. The simulator does not model hardware noise or finite-shot sampling.
 
 ## Kernel cache and outputs
 
